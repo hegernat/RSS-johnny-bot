@@ -9,7 +9,7 @@ Multi-feed Discord RSS bot with per-feed intervals, admin controls and rotating 
 - Per-feed check interval (min 60s, max 86400s)
 - Rate limited (max 5 posts per check)
 - Admin-only feed management
-- Rotating logs (2MB × 5 files)
+- Rotating logs
 - SQLite database (johnny.db)
 
 ---
@@ -72,9 +72,10 @@ logs/johnny.log
 ```
 
 Rotating:
-- 2 MB per file
-- 5 backups max
-- ~10 MB total cap
+- Rotates at midnight
+- Keeps 14 days of history
+- Active log: `johnny.log`
+- Archived logs: `johnny_YYYYMMDD.log`
 
 ## Production Notes
 
