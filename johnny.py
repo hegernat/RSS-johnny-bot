@@ -5,7 +5,7 @@ import sqlite3
 import random
 import time
 import logging
-from logging.handlers import RotatingFileHandler
+from logging.handlers import TimedRotatingFileHandler
 import discord
 import feedparser
 from bs4 import BeautifulSoup
@@ -14,6 +14,8 @@ from zoneinfo import ZoneInfo
 from discord.ext import commands, tasks
 from discord import app_commands
 from dotenv import load_dotenv
+
+
 
 # ----------------------
 # CONFIG
@@ -33,15 +35,32 @@ if not TOKEN:
     raise ValueError("DISCORD_TOKEN missing in .env")
 
 # ----------------------
-# LOGGING (Rotating)
+# LOGGING (Daily Rotation)
 # ----------------------
 os.makedirs("logs", exist_ok=True)
 
-handler = RotatingFileHandler(
-    "logs/johnny.log",
-    maxBytes=2_000_000,
-    backupCount=5
+handler = TimedRotatingFileHandler(
+    filename="logs/johnny.log",
+    when="midnight",
+    interval=1,
+    backupCount=14,
+    encoding="utf-8"
 )
+
+handler.suffix = "%Y%m%d"
+
+def namer(default_name):
+    dirname = os.path.dirname(default_name)
+    basename = os.path.basename(default_name)
+
+    date = basename.split(".")[-1]
+
+    return os.path.join(
+        dirname,
+        f"johnny_{date}.log"
+    )
+
+handler.namer = namer
 
 logging.basicConfig(
     level=logging.INFO,
@@ -417,10 +436,36 @@ async def rss_loop():
 @bot.event
 async def on_ready():
     await tree.sync()
+
+    guild = discord.Object(id=621699428243341332)
+
+    tree.clear_commands(guild=guild)
+    await tree.sync(guild=guild)
+
+    print("Old guild commands cleared")
+
     print("Slash commands synced")
     log.info(f"Logged in as {bot.user}")
+
     init_db()
-    rss_loop.start()
+
+    if not rss_loop.is_running():
+        rss_loop.start()
+
+    print("\n=== GLOBAL COMMANDS ===")
+
+    for cmd in await tree.fetch_commands():
+        print(f"  {cmd.name}")
+
+    for guild in bot.guilds:
+        print(f"\n=== {guild.name} ({guild.id}) ===")
+
+        cmds = await tree.fetch_commands(
+            guild=discord.Object(id=guild.id)
+        )
+
+        for cmd in cmds:
+            print(f"  {cmd.name}")
 
 
 # ----------------------
