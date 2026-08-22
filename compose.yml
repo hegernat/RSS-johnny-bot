@@ -1,0 +1,13 @@
+services:
+  johnny:
+    build: .
+    container_name: johnny-bot
+    restart: unless-stopped
+    working_dir: /app
+    env_file:
+      - .env
+    environment:
+      TZ: Europe/Stockholm
+    volumes:
+      - ./data:/data
+      - ./assets:/app/assets:ro
